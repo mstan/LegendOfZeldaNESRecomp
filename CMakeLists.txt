@@ -24,10 +24,6 @@ set(NESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Enable package mods for Zelda" FORCE)
 set(NESRECOMP_BACKEND "cycle" CACHE STRING "CPU backend: cycle or legacy")
 set_property(CACHE NESRECOMP_BACKEND PROPERTY STRINGS cycle legacy)
-# Qualified Windows x64 renderer default; explicit cache choices remain honored.
-set(NESRECOMP_PPU_IMPL "HLE" CACHE STRING "PPU implementation: LLE, HLE or FRAME")
-option(NESRECOMP_APU_OPERATION "Use the native APU operation profile" ON)
-option(NESRECOMP_NATIVE_WAIT_LOOPS "Use qualified native wait operations" ON)
 if(NESRECOMP_BACKEND STREQUAL "cycle")
     set(NESRECOMP_ROM "" CACHE FILEPATH "Original Zelda USA PRG0 ROM, not distributed")
     set(NESRECOMP_HOST_COMPILER "" CACHE FILEPATH "Optional prebuilt compiler")
