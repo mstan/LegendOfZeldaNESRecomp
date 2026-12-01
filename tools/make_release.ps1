@@ -61,7 +61,7 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $target='LegendOfZeldaNESRecomp'
 $framework=Get-CacheValue 'NESRECOMP_ROOT'
 if (-not $framework) { $framework=Join-Path $root 'nesrecomp' }
-foreach ($packageId in 'nesrecomp.developer.replay','nesrecomp.twitch-chat') {
+foreach ($packageId in @('nesrecomp.developer.replay')) {
     if (-not (Test-Path -LiteralPath (Join-Path $bin "mods/packages/$packageId/1.0.0/manifest.toml"))) { throw "Missing generated framework manifest: $packageId" }
 }
 $symbolFile=Join-Path $bin "$target.pdb"
