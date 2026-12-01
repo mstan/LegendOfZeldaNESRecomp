@@ -10,8 +10,8 @@ EXTRA_ARGS=""
 REGEN_CMD=""
 PREBUILD_CMD=""
 POSTBUILD_CMD=""
-PROD_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=OFF )
-DEBUG_CMAKE_FLAGS=( -DNESRECOMP_ENABLE_TRACE=ON )
+PROD_CMAKE_FLAGS=()
+DEBUG_CMAKE_FLAGS=( -DNESRECOMP_DEV_UI=ON )
 BUNDLE_ID="com.mstan.zeldanesrecomp"
 nes_platform_configure() {
     [ -f "${NESRECOMP_ROM:-}" ] || { echo 'Supply the USA PRG0 image with --rom PATH.' >&2; exit 2; }

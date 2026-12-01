@@ -1,5 +1,0 @@
-TURBO ON
-LOAD_STATE tests/voxel_tektite_test.nss
-WAIT 12
-SCREENSHOT zelda_tektite_grouping.png
-EXIT 0

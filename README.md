@@ -12,7 +12,7 @@
 Static recompilation of The Legend of Zelda (NES) for native PC.
 Built with the [NESRecomp](https://github.com/mstan/nesrecomp) framework.
 
-> **Cycle migration preview:** the cycle CPU is now the default source build, with the legacy backend still available. The earlier legacy build was tested through dungeon 7. Current cycle checks cover startup, an overworld route, save/replay and presentation modes; a new full-game audit is pending. See [cycle migration notes](docs/CYCLE-MIGRATION.md).
+> **Cycle migration preview:** the game builds on the cycle CPU (the earlier legacy build, removed, was tested through dungeon 7). Current cycle checks cover startup, an overworld route, save/replay and presentation modes; a new full-game audit is pending. See [cycle migration notes](docs/CYCLE-MIGRATION.md).
 
 ## Acknowledgments
 
@@ -183,11 +183,7 @@ Requires Visual Studio 2022 and CMake 3.20+.
 git clone https://github.com/mstan/LegendOfZeldaNESRecomp
 cd LegendOfZeldaNESRecomp
 
-# Windows
-setup.bat
-
-# Linux / macOS
-chmod +x setup.sh && ./setup.sh
+git submodule update --init --recursive
 ```
 
 This initializes the pinned [nesrecomp](https://github.com/mstan/nesrecomp)
@@ -200,7 +196,7 @@ cmake -S . -B build-cycle -G "Visual Studio 17 2022" -A x64 -DNESRECOMP_ROM="F:/
 cmake --build build-cycle --config Release
 ```
 
-Choose the same USA PRG0 ROM at runtime. Remastered uses the Mods importer above. For an explicit legacy build, see [cycle migration notes](docs/CYCLE-MIGRATION.md).
+Choose the same USA PRG0 ROM at runtime. Remastered uses the Mods importer above.
 
 ### Supported cartridge images
 
@@ -279,7 +275,6 @@ frames/s headless, well above the 60 Hz the host paces. Acceptance is therefore
 The original 6502 code is translated to cycle-aware C and compiled to native code. Unprofiled code and cartridge work-RAM code safely use the cycle interpreter. The PPU, APU and mapper advance with the guest CPU.
 
 - `config/cycle/` — default cycle configuration, seeds and capture inputs
-- `config/legacy/` — retained legacy compiler configuration and disassembly symbols
 - `src/` — game integration, presentation, diagnostics and mod plugins
 - `assets/` — launcher box art
 - `docs/` — controls, release notes, diagnostics and implementation notes; historical discovery evidence is in `docs/reference/`
@@ -288,7 +283,6 @@ The original 6502 code is translated to cycle-aware C and compiled to native cod
 - `src/cyc_extras.c` / `src/cycle_bridge.h` — cycle presentation, input and diagnostics adapter
 - `src/zelda_voxel.c` — Zelda tile-height profile and 3D view controls
 - `build-cycle/cycle-*` — generated cycle code (do not edit manually)
-- `generated/` — retained legacy generated inputs
 - `nesrecomp/` — framework submodule (recompiler + runner)
 
 ## Known Limitations
