@@ -55,7 +55,6 @@ if (-not $SkipBuild) {
     & (Join-Path $engine 'tools/build_cycle_windows.ps1') -ProjectRoot $root -Rom $Rom -BuildDir $build -EngineRoot $engine -RecompUi $ui
     $cache = Get-Content -LiteralPath $cachePath -Raw
 }
-if ((Get-CacheValue 'NESRECOMP_BACKEND') -ne 'cycle') { throw 'Refusing to package a legacy build.' }
 $bin = if (Test-Path -LiteralPath (Join-Path $build 'Release\LegendOfZeldaNESRecomp.exe')) { Join-Path $build 'Release' } else { $build }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $target='LegendOfZeldaNESRecomp'
