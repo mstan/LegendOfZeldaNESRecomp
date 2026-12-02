@@ -211,28 +211,6 @@ function(add_zelda_cycle TARGET VARIANT ROM)
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${_zelda_pkg}"
                 "$<TARGET_FILE_DIR:${TARGET}>/mods/packages/${_zelda_pkg_name}")
     endforeach()
-    # A MinGW/GCC build links the C++ runtime, the unwinder and the threads
-    # shim dynamically, so a machine without the toolchain needs those DLLs
-    # beside the executable — the same reason nesrecomp_add_cycle_game
-    # stages the VC runtime for MSVC. Without them the program dies in the
-    # loader with 0xC0000135 (STATUS_DLL_NOT_FOUND) before main().
-    if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        get_filename_component(_zelda_cxx_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-        set(_zelda_mingw_runtime_dlls)
-        foreach(_zelda_pattern "libgcc_s_*.dll" "libstdc++-*.dll" "libwinpthread-*.dll")
-            file(GLOB _zelda_found "${_zelda_cxx_bin}/${_zelda_pattern}")
-            list(APPEND _zelda_mingw_runtime_dlls ${_zelda_found})
-        endforeach()
-        foreach(_zelda_dll IN LISTS _zelda_mingw_runtime_dlls)
-            add_custom_command(TARGET ${TARGET} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_zelda_dll}"
-                    "$<TARGET_FILE_DIR:${TARGET}>")
-        endforeach()
-        if(NOT _zelda_mingw_runtime_dlls)
-            message(WARNING "${TARGET}: no MinGW runtime DLLs found beside ${CMAKE_CXX_COMPILER}; "
-                            "the build will need the toolchain on PATH to start")
-        endif()
-    endif()
 endfunction()
 # One target, built from the profile's discovery inputs and the image given
 # in NESRECOMP_ROM. A profile other than stock exists because the cartridge
