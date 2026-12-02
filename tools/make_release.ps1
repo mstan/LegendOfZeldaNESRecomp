@@ -1,16 +1,18 @@
 <# Create local Zelda cycle preview archive with modern Mods. No publishing.
    powershell -File tools\make_release.ps1 -Rom "F:\ROMs\Legend of Zelda.NES"
    powershell -File tools\make_release.ps1 -SkipBuild
+   The engine packager builds the optimized release profile and refuses to
+   package any other tree (nesrecomp/runner/cyc/PROJECTS.md, Release commands).
 #>
-param([string]$Rom, [string]$Variant, [switch]$SkipBuild, [string]$BuildDirectory, [string]$OutputDirectory)
+param([string]$Rom, [switch]$SkipBuild, [string]$BuildDirectory, [string]$OutputDirectory,
+      [ValidateSet('', 'MinGW', 'MSVC')][string]$Toolchain = '')
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot '../nesrecomp/tools/release_windows_common.ps1')
 $root = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 $build = if ($BuildDirectory) { [IO.Path]::GetFullPath($BuildDirectory) } else { Join-Path $root 'build-cycle' }
 $out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $root 'release' }
 $cachePath = Join-Path $build 'CMakeCache.txt'
-$cache = if (Test-Path -LiteralPath $cachePath) { Get-Content -LiteralPath $cachePath -Raw } else { '' }
 function Get-CacheValue([string]$Name) {
+    $cache = if (Test-Path -LiteralPath $cachePath) { Get-Content -LiteralPath $cachePath -Raw } else { '' }
     $match = [regex]::Match($cache, '(?m)^' + [regex]::Escape($Name) + ':[^=]+=(.*)\r?$')
     if ($match.Success) { return $match.Groups[1].Value.TrimEnd("`r") }
     return ''
@@ -46,33 +48,15 @@ if (-not $SkipBuild) {
     if (-not $Rom) { $Rom = Get-CacheValue 'NESRECOMP_ROM' }
     if (-not $Rom -or -not (Test-Path -LiteralPath $Rom -PathType Leaf)) { throw 'Supply a verified USA PRG0 ROM with -Rom.' }
     $Rom = (Resolve-Path -LiteralPath $Rom).Path
-    $cmake = Get-CacheValue 'CMAKE_COMMAND'
-    if (-not $cmake) { $cmake = 'C:\Program Files\CMake\bin\cmake.exe' }
-    if (-not (Test-Path -LiteralPath $cmake)) { $cmake = (Get-Command cmake.exe -ErrorAction Stop).Source }
-    $engine=Get-CacheValue 'NESRECOMP_ROOT'
-    if (-not $engine) { $engine=Join-Path $root 'nesrecomp' }
-    $ui=Get-CacheValue 'NESRECOMP_RECOMP_UI'
-    & (Join-Path $engine 'tools/build_cycle_windows.ps1') -ProjectRoot $root -Rom $Rom -BuildDir $build -EngineRoot $engine -RecompUi $ui
-    $cache = Get-Content -LiteralPath $cachePath -Raw
 }
-$bin = if (Test-Path -LiteralPath (Join-Path $build 'Release\LegendOfZeldaNESRecomp.exe')) { Join-Path $build 'Release' } else { $build }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $target='LegendOfZeldaNESRecomp'
 $framework=Get-CacheValue 'NESRECOMP_ROOT'
 if (-not $framework) { $framework=Join-Path $root 'nesrecomp' }
-foreach ($packageId in @('nesrecomp.developer.replay')) {
-    if (-not (Test-Path -LiteralPath (Join-Path $bin "mods/packages/$packageId/1.0.0/manifest.toml"))) { throw "Missing generated framework manifest: $packageId" }
-}
-$symbolFile=Join-Path $bin "$target.pdb"
-$splitSymbols=$false
-if (-not (Test-Path -LiteralPath $symbolFile)) {
-    $objcopy=Get-CacheValue 'CMAKE_OBJCOPY'
-    if (-not $objcopy -or -not (Test-Path -LiteralPath $objcopy) -or
-        (Get-CacheValue 'CMAKE_C_FLAGS_RELEASE') -notmatch '(?<!\S)-g\d*(?!\S)') { throw 'Build with matching PDBs or GNU debug information before packaging.' }
-    $symbolFile=Join-Path $out "$target.exe.debug"
-    $splitSymbols=$true
-    Invoke-HiddenBuild $objcopy @('--only-keep-debug',(Join-Path $bin "$target.exe"),$symbolFile)
-}
+$ui=Get-CacheValue 'NESRECOMP_RECOMP_UI'
+# Split symbols: MSVC writes a PDB; GCC builds carry -g (ZELDA_RELEASE_SYMBOLS),
+# split here into a .debug file and stripped from the packaged program.
+$symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
@@ -152,22 +136,46 @@ $extra=@{
 foreach ($doc in 'README.md','LICENSE','PERMISSIONS.md') { $extra[$doc]=Join-Path $root $doc }
 foreach ($doc in 'CYCLE-MIGRATION.md','RELEASE_NOTES.md','DIAGNOSTICS.md','SEAMLESS-WORLD.md','ROM_HEADERS.md') { $extra["docs/$doc"]=Join-Path $root "docs/$doc" }
 foreach ($image in 'seamless-overworld.png','seamless-dungeon.png','seamless-atlas.png','voxel-3d.webp') { $extra["docs/assets/$image"]=Join-Path $root "docs/assets/$image" }
+# Runs after the packager's build (or its -SkipBuild check), on the built tree.
 $stageHook={
     param($stage,$bin)
-    if ($splitSymbols) {
-        $stagedExe=Join-Path $stage "$target.exe"
-        Invoke-HiddenBuild $objcopy @('--strip-debug',$stagedExe)
-        Invoke-HiddenBuild $objcopy @("--add-gnu-debuglink=$symbolFile",$stagedExe)
+    foreach ($packageId in @('nesrecomp.developer.replay')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $bin "mods/packages/$packageId/1.0.0/manifest.toml"))) { throw "Missing generated framework manifest: $packageId" }
     }
+    $pdb=Join-Path $bin "$target.pdb"
+    if (Test-Path -LiteralPath $pdb) { $symbols.File=$pdb; return }
+    $objcopy=Get-CacheValue 'CMAKE_OBJCOPY'
+    $gnuSymbols=(Get-CacheValue 'ZELDA_RELEASE_SYMBOLS') -in 'ON','TRUE','1' -or
+        (Get-CacheValue 'CMAKE_C_FLAGS_RELEASE') -match '(?<!\S)-g\d*(?!\S)'
+    if (-not $objcopy -or -not (Test-Path -LiteralPath $objcopy) -or -not $gnuSymbols) {
+        throw 'Build with matching PDBs or GNU debug information (-DZELDA_RELEASE_SYMBOLS=ON) before packaging.'
+    }
+    $symbols.ObjCopy=$objcopy
+    $symbols.File=Join-Path $out "$target.exe.debug"
+    $symbols.Split=$true
+    Invoke-HiddenBuild $objcopy @('--only-keep-debug',(Join-Path $bin "$target.exe"),$symbols.File)
+    $stagedExe=Join-Path $stage "$target.exe"
+    Invoke-HiddenBuild $objcopy @('--strip-debug',$stagedExe)
+    Invoke-HiddenBuild $objcopy @("--add-gnu-debuglink=$($symbols.File)",$stagedExe)
 }
 $check={param($stage)
     if (Get-ChildItem -LiteralPath $stage -File -Recurse | Where-Object Name -eq 'hires.txt') { throw 'Third-party pack data found in staging.' }
 }
+$packageArgs=@{
+    ProjectRoot=$root; Target=$target; Title='The Legend of Zelda'; BuildDir=$build; OutputDirectory=$out
+    ArchiveName="$target-USA-NTSC-cycle-mods-preview-windows-x64.zip"; ReadmeText=$readme
+    AdditionalFiles=$extra; StageHook=$stageHook; ValidateStage=$check
+}
+if ($SkipBuild) { $packageArgs.SkipBuild=$true } else {
+    $packageArgs.Rom=$Rom; $packageArgs.EngineRoot=$framework; $packageArgs.RecompUi=$ui
+    $packageArgs.CMakeArgs=@('-DZELDA_RELEASE_SYMBOLS=ON')
+    if ($Toolchain) { $packageArgs.Toolchain=$Toolchain }
+}
 try {
-    & (Join-Path $framework 'tools/package_cycle_windows.ps1') -ProjectRoot $root -Target $target -Title 'The Legend of Zelda' -BuildDir $build -OutputDirectory $out -SkipBuild -ArchiveName "$target-USA-NTSC-cycle-mods-preview-windows-x64.zip" -ReadmeText $readme -AdditionalFiles $extra -StageHook $stageHook -ValidateStage $check
-    $symbols=Join-Path $out "$target-windows-x64-symbols.zip"
-    if (Test-Path -LiteralPath $symbols) { Remove-Item -LiteralPath $symbols }
-    Compress-Archive -LiteralPath $symbolFile -DestinationPath $symbols
+    & (Join-Path $framework 'tools/package_cycle_windows.ps1') @packageArgs
+    $archive=Join-Path $out "$target-windows-x64-symbols.zip"
+    if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+    Compress-Archive -LiteralPath $symbols.File -DestinationPath $archive
 } finally {
-    if ($splitSymbols -and (Test-Path -LiteralPath $symbolFile)) { Remove-Item -LiteralPath $symbolFile -ErrorAction Stop }
+    if ($symbols.Split -and (Test-Path -LiteralPath $symbols.File)) { Remove-Item -LiteralPath $symbols.File -ErrorAction Stop }
 }

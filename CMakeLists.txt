@@ -158,6 +158,13 @@ if(NESRECOMP_ROM)
         message(STATUS "Zelda cartridge image identity: payload CRC32 ${ZELDA_ROM_PAYLOAD_CRC32}")
     endif()
 endif()
+# Release archives ship split symbols (tools/make_release.ps1): MSVC writes a PDB
+# (the engine's startup diagnostics); GCC needs debug information, which the
+# release script splits off and strips from the packaged program.
+option(ZELDA_RELEASE_SYMBOLS "GNU debug information for the split release symbols" OFF)
+if(ZELDA_RELEASE_SYMBOLS AND NOT MSVC)
+    add_compile_options(-g)
+endif()
 include("${NESRECOMP_ROOT}/runner/cyc/project.cmake")
 function(add_zelda_cycle TARGET VARIANT ROM)
     nesrecomp_add_cycle_game(${TARGET}
