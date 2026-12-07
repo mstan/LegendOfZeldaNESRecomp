@@ -4,6 +4,7 @@
 #include "cyc_render.h"
 #include "cyc_video.h"
 #include "cyc_tcp.h"
+#include "cyc_recomp.h"
 #include "cycle_bridge.h"
 #include "zelda_voxel.h"
 #include "zelda_world.h"
@@ -152,9 +153,17 @@ static const CycHostOption options[]={
     {"--hdpack",true,"Remastered texture pack directory, or off"},
 #endif
 };
+static bool function_hook_supported(void *ctx, const char *id) {
+    (void)ctx; (void)id;
+    /* The separately compiled USA Revision A program has no qualified
+     * enhancement hook map yet. Preserve the existing primary/legacy maps;
+     * normal guarded runtime mods remain available on every image. */
+    return cyc_native_prg_hash != 0x1068041fu;
+}
 const CycHostExtras *cyc_host_extras(void) {
     static const CycHostExtras extras={.present=present,.power_on=power_on,.frame_end=frame_end,
-        .input=input,.event=event,.options=options,.option_count=sizeof(options)/sizeof(options[0]),.option=option,.tcp_setup=tcp_setup,.state_loaded=state_loaded};
+        .input=input,.event=event,.options=options,.option_count=sizeof(options)/sizeof(options[0]),.option=option,.tcp_setup=tcp_setup,.state_loaded=state_loaded,
+        .function_hook_supported=function_hook_supported};
     return &extras;
 }
 

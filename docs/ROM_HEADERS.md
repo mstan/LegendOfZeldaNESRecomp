@@ -41,3 +41,8 @@ An enhancement qualified only for the original USA revision does not silently
 become available for Revision A. Native dispatch also validates affected code
 blocks after guarded in-memory cartridge writes; the on-disk original is kept
 unchanged.
+
+Revision A currently uses its original presentation and sound. The existing
+remastered-audio, quick-item and seamless-world function hooks are not qualified
+for its changed code layout and are omitted from that program's hook binding.
+The original revision's hook map and existing enhancements are unchanged.
