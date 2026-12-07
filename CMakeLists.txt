@@ -176,7 +176,7 @@ if(ZELDA_USA_REV1_ROM)
         message(FATAL_ERROR "ZELDA_USA_REV1_ROM must be the original USA Revision A/Rev 1 image")
     endif()
     nesrecomp_add_cycle_image(NAME usa_rev1 ROM "${ZELDA_USA_REV1_ROM}"
-        GAME_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/config/cycle/game-cycle-stock.toml"
+        GAME_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/config/cycle/game-cycle-usa-rev1.toml"
         SEED_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/cycle/cyc_seeds_stock.txt"
         CAPTURE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/cycle/cyc_captures_stock.txt" REGION NTSC)
 endif()
