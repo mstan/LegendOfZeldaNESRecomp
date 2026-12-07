@@ -4,7 +4,7 @@
    The engine packager builds the optimized release profile and refuses to
    package any other tree (nesrecomp/runner/cyc/PROJECTS.md, Release commands).
 #>
-param([string]$Rom, [switch]$SkipBuild, [string]$BuildDirectory, [string]$OutputDirectory,
+param([string]$Rom, [string]$USARev1Rom, [switch]$SkipBuild, [string]$BuildDirectory, [string]$OutputDirectory,
       [ValidateSet('', 'MinGW', 'MSVC')][string]$Toolchain = '')
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
@@ -93,9 +93,9 @@ Local play only; cross-room enemy/projectile interactions remain incomplete,
 whole-map simulation is slower, and broader full-game coverage remains open.
 README.md includes real overworld, dungeon and whole-map pictures.
 
-Supply your own ROM. The stock USA PRG0 image (payload CRC32 3fe272fb) runs
-compiled code. The alternate images listed in docs/ROM_HEADERS.md run on the
-cycle-accurate interpreter. Available Mods depend on the selected image.
+Supply your original USA ROM. A source build can include both retail revisions
+as separate compiled programs. Legacy accepted images without their own program
+use the counted interpreter. Available Mods depend on the selected image.
 
 Use the original USA PRG0 ROM. In Mods, enable Zelda Remastered HD, choose
 Select file, and select your original Zelda Remastered v1.3 ZIP download.
@@ -169,6 +169,7 @@ $packageArgs=@{
 if ($SkipBuild) { $packageArgs.SkipBuild=$true } else {
     $packageArgs.Rom=$Rom; $packageArgs.EngineRoot=$framework; $packageArgs.RecompUi=$ui
     $packageArgs.CMakeArgs=@('-DZELDA_RELEASE_SYMBOLS=ON')
+    if ($USARev1Rom) { $packageArgs.CMakeArgs += "-DZELDA_USA_REV1_ROM=$([IO.Path]::GetFullPath($USARev1Rom))" }
     if ($Toolchain) { $packageArgs.Toolchain=$Toolchain }
 }
 try {

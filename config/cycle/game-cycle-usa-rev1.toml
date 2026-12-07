@@ -1,0 +1,16 @@
+# Original USA Revision A / Rev 1, payload CRC32 eaf7ed72.
+# Compile its own bytes. Enhancement hooks qualified for the primary retail
+# revision are deliberately not declared for this revision.
+[game]
+name = "The Legend of Zelda (USA)"
+output_prefix = "zelda_usa_rev1"
+console = "nes"
+cycle_accurate = true
+
+# The original startup copies this image's own program into stable SRAM.
+# The engine derives guarded views from the supplied unmodified retail ROM.
+[[sram_map]]
+sram_start = 0x6C90
+rom_start = 0xA500
+bank = 1
+size = 0x1370
