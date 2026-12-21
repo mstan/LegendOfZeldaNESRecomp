@@ -7,6 +7,13 @@
  * No ROM bytes, graphics or extracted maps are distributed here.
  */
 #include "zelda_world.h"
+#ifdef CYC_WITH_RECOMP_UI
+#include "zelda_voxel.h"
+#include "recomp_launcher.h"
+#ifdef RECOMP_LAUNCHER_HAS_CAMERA_ZOOM
+#include "recomp_camera.h"
+#endif
+#endif
 #include "zelda_world_internal.h"
 #include "zelda_world_canvas.h"
 #include "cyc_presentation.h"
@@ -41,7 +48,7 @@ static size_t canvas_capacity;
 static int mode; /* 0 original; 1 terrain camera; 2 terrain atlas; 3 seamless */
 static bool atlas_view;
 static int draw_w=768, draw_h=720, fixed_w, fixed_h;
-static int zoom=3;
+static int zoom=3,base_zoom=3;
 static int cached_level=-1, cached_quest=-1;
 static uint8_t cached_flags[128];
 static unsigned decoded, failed;
@@ -469,6 +476,12 @@ static void restore_scene(void) {
 }
 const uint32_t *zelda_world_present(int *width,int *height) {
     unsigned game_mode=cyc_mod_peek(0x12);
+#ifdef RECOMP_LAUNCHER_HAS_CAMERA_ZOOM
+    const bool follow=mode==3&&!atlas_view&&!fixed_w&&!fixed_h&&!zelda_voxel_cycle_mode()&&
+        game_mode==5&&(64-cyc_render_line_scroll_y(64)+480)%480==0;
+    const int selected=recomp_camera_update(follow,base_zoom);
+    zoom=follow?selected:base_zoom;
+#endif
     if(!mode || !zelda_world_supported() ||
        (game_mode!=5&&game_mode!=0x11&&cached_level<0))return NULL;
     uint64_t started=SDL_GetPerformanceCounter();
@@ -477,7 +490,16 @@ const uint32_t *zelda_world_present(int *width,int *height) {
     int w=fixed_w?fixed_w:clamp(draw_w/zoom,128,4096);
     int h=fixed_h?fixed_h:clamp(draw_h/zoom,128,2048);
     if(mode==2||atlas_view){w=WORLD_W;h=WORLD_H+HUD_H;}
-    size_t count=(size_t)w*h;
+    // Keep the native HUD at its configured display size. The backing
+    // canvas always reserves 64 rows for the raster and actor passes.
+    int hud=HUD_H;
+    if(mode==3&&!atlas_view&&zoom!=base_zoom) {
+        w=clamp(draw_w/zoom,64,4096);
+        int total=clamp(draw_h/zoom,64,2048);
+        hud=clamp((HUD_H*base_zoom+zoom/2)/zoom,1,clamp(w/4,1,total/2));
+        h=total-hud+HUD_H;
+    }
+    size_t count=(size_t)w*(h+(hud>HUD_H?hud-HUD_H:0));
     if(count>canvas_capacity) {
         uint32_t *next=realloc(canvas,count*sizeof *canvas);
         if(!next)return NULL;
@@ -560,6 +582,19 @@ inventory:
     }
 complete:
     picture_w=w;picture_h=h;*width=w;*height=h;
+    if(hud!=HUD_H) {
+        // The terrain cache owns the unscaled layout. Only relocate its
+        // output after sprites are composited, and invalidate on reuse.
+        zelda_canvas_invalidate();
+        memmove(canvas+(size_t)hud*w,canvas+(size_t)HUD_H*w,(size_t)(h-HUD_H)*w*sizeof *canvas);
+        for(int y=0;y<hud;y++) {
+            const uint32_t *src=native+(y*HUD_H/hud)*ROOM_W;
+            int start=(w-hud*4)/2;
+            for(int x=0;x<w;x++)
+                canvas[(size_t)y*w+x]=src[x>=start&&x<start+4*hud?(x-start)*HUD_H/hud:0];
+        }
+        *height=h-HUD_H+hud;
+    }
     render_us[render_count++%TIMING_COUNT]=(SDL_GetPerformanceCounter()-started)*1e6/SDL_GetPerformanceFrequency();
     return canvas;
 }
@@ -588,7 +623,9 @@ void zelda_world_event(const SDL_Event *e) {
     if(e->type==SDL_WINDOWEVENT&&e->window.event==SDL_WINDOWEVENT_SIZE_CHANGED) {
         draw_w=clamp(e->window.data1,1,32768);draw_h=clamp(e->window.data2,1,32768);
     }
+#ifndef RECOMP_LAUNCHER_HAS_CAMERA_ZOOM
     if(e->type==SDL_MOUSEWHEEL)zoom=clamp(zoom-e->wheel.y,1,8);
+#endif
     if(e->type==SDL_KEYDOWN && !e->key.repeat && e->key.keysym.sym==SDLK_F4)atlas_view=!atlas_view;
 }
 static void world_state(int id,const char *line) {
@@ -674,7 +711,7 @@ void zelda_world_tcp_setup(void) {
 
 static void reset_world_plugin(void) {zelda_canvas_release();mode=0;fixed_w=fixed_h=0;atlas_view=false;zelda_world_enable_hooks(false);zelda_world_stopwatch_configure("entire-map");}
 static void activate_world_plugin(void) {
-    mode=3;zoom=nes_mod_get_option_int("legend-of-zelda.enhancement.seamless-world","seamless-world","pixel-zoom",3);
+    mode=3;base_zoom=zoom=nes_mod_get_option_int("legend-of-zelda.enhancement.seamless-world","seamless-world","pixel-zoom",3);
     char scope[32];
     if(!nes_mod_option_value("legend-of-zelda.enhancement.seamless-world","seamless-world","stopwatch-scope",scope,sizeof scope))
         strcpy(scope,"entire-map");

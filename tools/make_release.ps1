@@ -60,6 +60,10 @@ $symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
+v1.12.6 adds Camera options under Seamless Overworld. Zoom with the right
+stick up/down, = and - or the wheel. Reset with a left flick, 0 or middle
+click. Wheel up zooms in. Enable Invert zoom controls for the old direction.
+
 v1.12.4 adds original-ZIP HD import with optional replacement music/effects
 and corrects overlapping backgrounds during vertical room transitions.
 

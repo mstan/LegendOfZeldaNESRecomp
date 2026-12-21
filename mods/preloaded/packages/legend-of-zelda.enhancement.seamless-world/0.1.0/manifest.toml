@@ -40,8 +40,8 @@ id = "legend-of-zelda.seamless-world"
 [[option]]
 feature = "seamless-world"
 id = "pixel-zoom"
-label = "Pixel zoom"
-description = "Larger pixels show less world. Resizing the window always adjusts the visible area to fit. The mouse wheel changes this during play."
+label = "Starting pixel size"
+description = "This sets the size of a pixel at 100% zoom. Use Reset zoom to return to this size."
 group = "Camera"
 type = "integer"
 default = 3
