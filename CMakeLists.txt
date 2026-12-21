@@ -3,7 +3,7 @@ project(LegendOfZeldaNESRecomp C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
-set(NESRECOMP_GAME_VERSION "1.12.4" CACHE STRING "Game release version")
+set(NESRECOMP_GAME_VERSION "1.12.6" CACHE STRING "Game release version")
 
 set(NESRECOMP_ROOT "${CMAKE_SOURCE_DIR}/nesrecomp" CACHE PATH
     "Path to the NESRecomp source tree")
@@ -193,6 +193,7 @@ function(add_zelda_cycle TARGET VARIANT ROM)
     nesrecomp_add_cycle_components(${TARGET} voxel)
     target_include_directories(${TARGET} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_compile_definitions(${TARGET} PRIVATE ZELDA_CYCLE
+          CYC_GAME_CAMERA_FEATURE=\"seamless-world\" CYC_GAME_CAMERA_BASE=3
           NESRECOMP_HDPACK_LAYER_PLANS=1
           NESRECOMP_ISOLATED_NATIVE=1 NESRECOMP_VOXEL_RETAINED_TERRAIN=1)
     if(MSVC)

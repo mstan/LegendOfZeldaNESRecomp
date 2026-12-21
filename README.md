@@ -51,6 +51,8 @@ share the continuous view. **Fit to screen** expands the visible world to match
 the window in landscape or portrait; resize freely, use the **mouse wheel** to
 change pixel zoom, or press **F4** to see the whole map.
 
+Use **Mods > Seamless Overworld > Camera** to set zoom and edit controls. Wheel up, right stick up and = zoom in. Wheel down, right stick down and - zoom out. Reset with middle click, right stick left or number-row 0. Enable **Invert zoom controls** for the previous wheel direction.
+
 <p align="center">
   <img src="docs/assets/seamless-dungeon.png" alt="Level 1 dungeon with multiple connected rooms and their enemies visible together" width="960">
 </p>
