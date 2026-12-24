@@ -1,6 +1,7 @@
 /* Original cycle CPU and guest input; Zelda's voxel profile changes only the
  * displayed scene and, in first-person, the player's direction mapping. */
 #include "cyc_host_extras.h"
+#include "cyc_input.h"
 #include "cyc_render.h"
 #include "cyc_video.h"
 #include "cyc_tcp.h"
@@ -8,6 +9,7 @@
 #include "cycle_bridge.h"
 #include "zelda_voxel.h"
 #include "zelda_world.h"
+#include "zelda_save_menu.h"
 #include "keybinds.h"
 #include "mod_runtime.h"
 #include "voxel_renderer.h"
@@ -44,6 +46,7 @@ static void input(void *ctx, uint8_t buttons[2]) {
     g_controller1_buttons=buttons[0];
     zelda_voxel_update_hotkey();
     buttons[0]=g_controller1_buttons;
+    zelda_save_menu_input(buttons);
 }
 static void event(void *ctx, const void *ev, int player) {
     (void)ctx;
@@ -160,9 +163,12 @@ static bool function_hook_supported(void *ctx, const char *id) {
      * normal guarded runtime mods remain available on every image. */
     return cyc_native_prg_hash != 0x1068041fu;
 }
+static const CycInputProfile input_profile={
+    .id="zelda-1",.game_label={"Save menu"},.game_key={"F9"},.game_pad={"leftstick+rightstick"},
+};
 const CycHostExtras *cyc_host_extras(void) {
     static const CycHostExtras extras={.present=present,.power_on=power_on,.frame_end=frame_end,
-        .input=input,.event=event,.options=options,.option_count=sizeof(options)/sizeof(options[0]),.option=option,.tcp_setup=tcp_setup,.state_loaded=state_loaded,
+        .input=input,.event=event,.options=options,.option_count=sizeof(options)/sizeof(options[0]),.option=option,.tcp_setup=tcp_setup,.state_loaded=state_loaded,.input_profile=&input_profile,
         .function_hook_supported=function_hook_supported};
     return &extras;
 }
