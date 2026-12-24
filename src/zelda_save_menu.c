@@ -1,6 +1,8 @@
 /* The save menu for one player: the original opens it while the item screen is
- * open and Up+A is held on controller 2 (UpdateMenuActive, bank 5). This action
- * presses the buttons that lead there; every step is the game's own code. */
+ * open and Up+A is held on controller 2 (UpdateMenuActive, bank 5). The patch
+ * that comes with the Remastered pack reads controller 1 there instead, so with
+ * the item screen open both hold it. This action presses the buttons that lead
+ * there; every step is the game's own code. */
 #include "zelda_save_menu.h"
 #include "cyc_input.h"
 #include "cyc_mod.h"
@@ -9,7 +11,7 @@
 enum {
     GAME_MODE = 0x12, PAUSED = 0xe0, MENU_STATE = 0xe1,
     BUTTONS_DOWN_1 = 0xfa, BUTTONS_DOWN_2 = 0xfb,
-    SELECT = 0x20, START = 0x10,
+    SELECT = 0x20, START = 0x10, UP_A = 0x88,
     /* A and all four directions: the game tests only A and Up, and no pad can
      * send this. While controller 2 reads so, the request is under way, so it
      * lives in the machine and follows save states, rewind and replays. */
@@ -31,8 +33,10 @@ void zelda_save_menu_input(uint8_t buttons[2])
     buttons[1] = REQUEST;
     /* The player's own Start and Select would close the screen or pause. */
     buttons[0] &= (uint8_t)~(START | SELECT);
-    if (cyc_mod_peek(MENU_STATE))
-        return;                     /* opening: the game takes Up+A once it is open */
+    if (cyc_mod_peek(MENU_STATE)) { /* opening: the game takes Up+A once it is open */
+        buttons[0] = UP_A;
+        return;
+    }
     uint8_t paused = cyc_mod_peek(PAUSED);
     if (paused > 1)
         return;                     /* the game's own pause ends by itself */
