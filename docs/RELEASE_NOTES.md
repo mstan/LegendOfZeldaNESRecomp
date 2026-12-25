@@ -1,3 +1,12 @@
+# v1.12.7 — Save menu button and HD pack fixes
+
+Press F9, or click both sticks, to open the game's Continue / Save / Retry
+menu with one player. Change the button in the launcher.
+
+Zelda Remastered HD now shows its hearts and map marker everywhere, draws
+dungeon walls correctly and no longer jumps while the screen scrolls. The
+game also starts when a controller is connected while the pack loads.
+
 # v1.12.4 ? Native Remastered import and room scrolling
 
 Select the original Zelda Remastered v1.3 ZIP in **Mods > Zelda Remastered
