@@ -3,7 +3,7 @@ project(LegendOfZeldaNESRecomp C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
-set(NESRECOMP_GAME_VERSION "1.12.6" CACHE STRING "Game release version")
+set(NESRECOMP_GAME_VERSION "1.12.7" CACHE STRING "Game release version")
 
 set(NESRECOMP_ROOT "${CMAKE_SOURCE_DIR}/nesrecomp" CACHE PATH
     "Path to the NESRecomp source tree")
@@ -188,7 +188,7 @@ function(add_zelda_cycle TARGET VARIANT ROM)
         HD_PACKS GAME_ID "legend-of-zelda-us" PLAYERS 1 REGION NTSC
         BOXART "${CMAKE_CURRENT_SOURCE_DIR}/assets/boxart.tga"
         HOST_EXTRAS src/cyc_extras.c src/zelda_voxel.c src/zelda_world.c src/zelda_world_canvas.c
-            src/zelda_world_rooms.c src/zelda_voxel_plugin.c src/zelda_quick_items.c
+            src/zelda_world_rooms.c src/zelda_voxel_plugin.c src/zelda_quick_items.c src/zelda_save_menu.c
             src/zelda_remastered_artwork.c src/zelda_remastered_audio.c)
     nesrecomp_add_cycle_components(${TARGET} voxel)
     target_include_directories(${TARGET} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

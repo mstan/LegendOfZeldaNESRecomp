@@ -60,6 +60,11 @@ $symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
+v1.12.7 adds a Save menu button for one player: F9, or click both sticks.
+It opens the game's Continue / Save / Retry menu. The HD pack draws hearts,
+the map marker, dungeon walls and screen scrolling correctly, and the game
+starts with a controller connected while the pack loads.
+
 v1.12.6 adds Camera options under Seamless Overworld. Zoom with the right
 stick up/down, = and - or the wheel. Reset with a left flick, 0 or middle
 click. Wheel up zooms in. Enable Invert zoom controls for the old direction.

@@ -25,7 +25,7 @@ The stock cartridge uses its verified SNROM board's 8 KiB battery memory.
 Both stock and Remastered accept raw 8 KiB battery files; use the launcher
 SAVE import for older `.srm` progress. Normal windowed saves live in
 `saves/<ROM stem>.sav` beside the executable. Legacy binary save states do
-not transfer between CPU backends. Cycle save/load uses F8/F9 and `.cycstate`;
+not transfer between CPU backends. Cycle save states open with F7, rewind with F8;
 `--no-save` disables battery loading and writes. Changing cartridge metadata,
 pack assets, patch or presentation options invalidates incompatible states
 before gameplay changes. Branch states from earlier builds may be incompatible.

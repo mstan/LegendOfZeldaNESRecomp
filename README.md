@@ -87,12 +87,19 @@ See [diagnostic instructions](docs/DIAGNOSTICS.md).
 | Start      | Enter |
 | Select     | Backslash |
 
+**Save menu** opens the original Continue, Save and Retry screen from play. On
+the NES that takes Up and A on controller 2 while the item screen is open; the
+action does those steps for a single player. F9 works whether you play with the
+keyboard or a controller. Change the key or button in the launcher under
+**Host Shortcuts**.
+
 | Hotkey | Action |
 |--------|--------|
 | Escape | Menu/settings |
 | Tab | Hold fast-forward |
 | F7 | Save-state slots |
 | F8 | Rewind |
+| F9, or both stick clicks | Save menu (Continue, Save, Retry), during play |
 | F11 | Fullscreen |
 | F12 | Screenshot |
 | Numpad 0 | Toggle Voxel 3D |
