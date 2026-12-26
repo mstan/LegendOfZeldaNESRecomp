@@ -1,4 +1,5 @@
 #include "mod_runtime.h"
+#include "cyc_mod.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -36,6 +37,19 @@ static void meter_position(int *x, int *y)
         *y = 48;
 }
 
+/* When the overworld starts to scroll north, the game's picture first jumps up
+ * five lines for four frames. The pack knows ($13, $ED) and holds its map still
+ * until the jump is over, but a cave's black doorway is one of the game's own
+ * tiles and jumped alone. These are the pack's conditions for that hold. */
+static int map_held(unsigned *first_row)
+{
+    enum { LEVEL = 0x10, MODE = 0x12, PHASE = 0x13, DIRECTION = 0xe7, STEP = 0xed };
+    if (cyc_mod_peek(LEVEL) || cyc_mod_peek(MODE) != 7 || cyc_mod_peek(DIRECTION) != 8)
+        return 0;
+    *first_row = 64; /* below the status bar */
+    return cyc_mod_peek(PHASE) != 3 || cyc_mod_peek(STEP) == 0x15 || cyc_mod_peek(STEP) > 0xfd;
+}
+
 NES_MOD_CONSTRUCTOR(register_remastered_artwork)
 {
     static const NESModHdArtworkProvider provider = {
@@ -45,6 +59,7 @@ NES_MOD_CONSTRUCTOR(register_remastered_artwork)
         .rules_sha1 = "e1547cb505407c9ede3000c84d99d06a58136945",
         .art_pattern = heart_art,
         .tile_position = meter_position,
+        .held_background = map_held,
     };
     if (!nes_mod_register_hd_artwork_provider(&provider))
         abort();
