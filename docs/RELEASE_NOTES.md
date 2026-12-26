@@ -1,3 +1,13 @@
+# v1.12.8 — More HD pack fixes
+
+With Zelda Remastered HD:
+
+- Hearts that enemies drop and the fairy's circling hearts use the new art.
+- Link keeps his shield with nine or more heart containers.
+- Cave doorways stay whole and in place while the screen scrolls.
+- A bomb flash tints the whole picture and no longer changes the other doors.
+- The way into the Manhandla room no longer shows scrambled frames.
+
 # v1.12.7 — Save menu button and HD pack fixes
 
 Press F9, or click both sticks, to open the game's Continue / Save / Retry

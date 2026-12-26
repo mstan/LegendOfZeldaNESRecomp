@@ -60,6 +60,9 @@ $symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
+v1.12.8 fixes the HD pack: dropped and fairy hearts, Link's shield, cave
+doorways, bomb flashes and the way into the Manhandla room.
+
 v1.12.7 adds a Save menu button for one player: F9, or click both sticks.
 It opens the game's Continue / Save / Retry menu. The HD pack draws hearts,
 the map marker, dungeon walls and screen scrolling correctly, and the game
