@@ -6,7 +6,8 @@
  * eighths of a heart with new tiles. The original cartridge has a full, a half
  * and an empty heart: the empty one is the same tile, so give the full and the
  * half heart the art of the patch's 8/8 and 4/8 tiles. A tile keeps its look on
- * every screen: play, room changes, caves, inventory, pause and file select. */
+ * every screen: play, room changes, caves, inventory, pause and file select,
+ * and as a heart an enemy drops or the fairy calls up. */
 static const uint8_t *heart_art(const uint8_t pattern[16])
 {
     enum { FULL, HALF, HEARTS };
@@ -24,6 +25,17 @@ static const uint8_t *heart_art(const uint8_t pattern[16])
     return NULL;
 }
 
+/* Link's art asks whether the first heart of the meter is empty, to show him
+ * dead: without a shield, spinning. The patch fills the upper row first, the
+ * original the lower one, so there the first heart is eight lines further down
+ * and the pack's place holds the ninth: empty after every restart that gives a
+ * Link with nine or more hearts three of them back. */
+static void meter_position(int *x, int *y)
+{
+    if (*x == 176 && *y == 40)
+        *y = 48;
+}
+
 NES_MOD_CONSTRUCTOR(register_remastered_artwork)
 {
     static const NESModHdArtworkProvider provider = {
@@ -32,6 +44,7 @@ NES_MOD_CONSTRUCTOR(register_remastered_artwork)
         .rom_crc32 = "3fe272fb",
         .rules_sha1 = "e1547cb505407c9ede3000c84d99d06a58136945",
         .art_pattern = heart_art,
+        .tile_position = meter_position,
     };
     if (!nes_mod_register_hd_artwork_provider(&provider))
         abort();
