@@ -60,6 +60,10 @@ $symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
+v1.12.10 lets Zelda Remastered HD start with a compatible ROM header on the
+original USA PRG0 game. Keep your original ROM and Remastered v1.3 ZIP.
+The HD pack still requires PRG0.
+
 v1.12.9 fixes the HD pack: the seventh Triforce piece, the file select after
 saving in a dungeon, stairs while the screen scrolls, and shut doors while
 the game is paused.
