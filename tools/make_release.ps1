@@ -60,6 +60,10 @@ $symbols=@{ File = ''; Split = $false; ObjCopy = '' }
         $readme = @'
 The Legend of Zelda - USA/NTSC cycle preview
 
+v1.12.9 fixes the HD pack: the seventh Triforce piece, the file select after
+saving in a dungeon, stairs while the screen scrolls, and shut doors while
+the game is paused.
+
 v1.12.8 fixes the HD pack: dropped and fairy hearts, Link's shield, cave
 doorways, bomb flashes and the way into the Manhandla room.
 
