@@ -1,3 +1,10 @@
+# v1.12.10 — Zelda Remastered HD startup
+
+Zelda Remastered HD now accepts the original USA PRG0 game with a compatible
+ROM header even when that header differs from the one the pack expects.
+Keep your original ROM and Zelda Remastered v1.3 ZIP. The HD pack still
+requires PRG0. USA Revision A (Rev 1) remains unsupported by the pack.
+
 # v1.12.9 — More HD pack fixes
 
 With Zelda Remastered HD:
