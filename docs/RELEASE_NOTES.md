@@ -1,3 +1,12 @@
+# v1.12.9 — More HD pack fixes
+
+With Zelda Remastered HD:
+
+- The seventh Triforce piece has the right shape.
+- The file select no longer shows a dungeon map after you save in a dungeon.
+- Stairs and cave doorways stay in place while the screen scrolls north or south.
+- Shut doors keep their look while you pause, also in rooms with a black floor.
+
 # v1.12.8 — More HD pack fixes
 
 With Zelda Remastered HD:

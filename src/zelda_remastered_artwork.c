@@ -1,5 +1,6 @@
 #include "mod_runtime.h"
 #include "cyc_mod.h"
+#include "cyc_render.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -26,6 +27,29 @@ static const uint8_t *heart_art(const uint8_t pattern[16])
     return NULL;
 }
 
+/* The Triforce in the inventory: the pack has art for one slanted side of its
+ * lower edge and none for the other, which is the same tile mirrored. Without it
+ * the seventh piece shows a black notch. */
+static const uint8_t *triforce_side(const uint8_t pattern[16])
+{
+    static const uint8_t without[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80, 0x00 };
+    static const uint8_t mirrored[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0x7f, 0x3f, 0x1f, 0x0f, 0x07, 0x03, 0x01, 0x00 };
+    return memcmp(pattern, without, 16) ? NULL : mirrored;
+}
+
+/* The pack shows a dungeon's map and name while $10 holds its level. After Save
+ * the game goes to the file select and clears $10 only when that is left; seen
+ * from there no level is being played. */
+static int no_level_in_menus(uint16_t address, uint8_t *value)
+{
+    enum { DEMO = 0, FILE_SELECT = 1, SAVE = 0x0d };
+    if (address != 0x10)
+        return 0;
+    uint8_t mode = cyc_mod_peek(0x12);
+    *value = 0;
+    return mode == DEMO || mode == FILE_SELECT || mode == SAVE;
+}
+
 /* Link's art asks whether the first heart of the meter is empty, to show him
  * dead: without a shield, spinning. The patch fills the upper row first, the
  * original the lower one, so there the first heart is eight lines further down
@@ -40,13 +64,16 @@ static void meter_position(int *x, int *y)
 /* When the overworld starts to scroll north, the game's picture first jumps up
  * five lines for four frames. The pack knows ($13, $ED) and holds its map still
  * until the jump is over, but a cave's black doorway is one of the game's own
- * tiles and jumped alone. These are the pack's conditions for that hold. */
+ * tiles and jumped alone. These are the pack's conditions for that hold. When the
+ * scroll ends (phases after 3) the tiles follow the layers: see room_change(). */
 static int map_held(unsigned *first_row)
 {
     enum { LEVEL = 0x10, MODE = 0x12, PHASE = 0x13, DIRECTION = 0xe7, STEP = 0xed };
     if (cyc_mod_peek(LEVEL) || cyc_mod_peek(MODE) != 7 || cyc_mod_peek(DIRECTION) != 8)
         return 0;
     *first_row = 64; /* below the status bar */
+    if (cyc_mod_peek(PHASE) > 3)
+        return 0;
     return cyc_mod_peek(PHASE) != 3 || cyc_mod_peek(STEP) == 0x15 || cyc_mod_peek(STEP) > 0xfd;
 }
 
@@ -91,14 +118,58 @@ static int coming_tile(unsigned x, unsigned y, uint8_t *tile, uint8_t *palette)
     *palette = cyc_mod_peek((uint16_t)(0x0530 + row / 4 * 8 + column / 4)) >> ((row & 2) * 2 + (column & 2)) & 3;
     return 1;
 }
+/* The pack places its map by the scroll register, as if that row showed right
+ * under the status bar, and still at rest before and after. The game sets the
+ * register three lines earlier, and ends each scroll five lines off for a few
+ * frames, so its own tiles (stairs, doorways) stood beside their place. */
+static void place_layers(NESModHdRoomChange *change)
+{
+    enum { ROOM_TOP = 64, SOUTH_ROOM_TOP = 240 };
+    unsigned mode = cyc_mod_peek(0x12), phase = cyc_mod_peek(0x13), direction = cyc_mod_peek(0xe7), first_row;
+    if (map_held(&first_row))
+        return;
+    change->layers = NES_MOD_HD_LAYERS_ROW;
+    change->layers_row = ROOM_TOP;
+    if (mode != 7)
+        change->layers_row = cyc_render_line_scroll_y(ROOM_TOP) < SOUTH_ROOM_TOP ? ROOM_TOP : SOUTH_ROOM_TOP;
+    else if (direction == NORTH || direction == SOUTH) {
+        if (phase == 3)
+            change->layers = NES_MOD_HD_LAYERS_SCROLL;
+        else if (phase > 3 && direction == SOUTH)
+            change->layers_row = SOUTH_ROOM_TOP;
+    }
+}
+
+/* The inventory pushes the room down and off the screen. The pack tells a shut or
+ * locked door from others by the floor beside it and by the room's corner, which
+ * leave their places; without them the door loses its raised art. */
+static int inventory_drop(NESModHdRoomChange *change)
+{
+    enum { PLAY = 5, CELLAR = 9, CAVE = 0x0b, SHORTCUT = 0x0c, ROOM_TOP = 64 };
+    unsigned mode = cyc_mod_peek(0x12);
+    if (mode != PLAY && mode != CELLAR && mode != CAVE && mode != SHORTCUT)
+        return 0;
+    unsigned down = (unsigned)(239 + 480 - cyc_render_line_scroll_y(239)) % 480;
+    if (!down || down > 240 - ROOM_TOP)
+        return 0;
+    change->moved_down = down;
+    change->rest_row = ROOM_TOP;
+    change->first_row = ROOM_TOP + down < 240 ? ROOM_TOP + down : 239;
+    return 1;
+}
 static int room_change(NESModHdRoomChange *change)
 {
-    if (cyc_mod_peek(0x10) || cyc_mod_peek(0x12) != 7)
+    unsigned mode = cyc_mod_peek(0x12);
+    if (inventory_drop(change))
+        return 1;
+    /* After the scroll, mode 4 shows its last picture until the new room rests. */
+    if (cyc_mod_peek(0x10) || (mode != 7 && (mode != 4 || cyc_render_line_scroll_y(64) == 64)))
         return 0;
     change->first_row = 64;
     change->room_address = ROOM;
     change->room = room_at;
     change->coming_tile = coming_tile;
+    place_layers(change);
     return 1;
 }
 
@@ -113,6 +184,8 @@ NES_MOD_CONSTRUCTOR(register_remastered_artwork)
         .tile_position = meter_position,
         .held_background = map_held,
         .room_change = room_change,
+        .mirrored_art = triforce_side,
+        .condition_memory = no_level_in_menus,
     };
     if (!nes_mod_register_hd_artwork_provider(&provider))
         abort();
